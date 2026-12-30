@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student Registration</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 24rem; margin: 3rem auto; padding: 0 1rem; }
+    label { display: block; margin-top: 1rem; }
+    input { width: 100%; box-sizing: border-box; padding: .5rem; font: inherit; }
+    button { margin-top: 1.25rem; padding: .6rem 1rem; font: inherit; }
+  </style>
+</head>
+<body>
+  <h1>Student Registration</h1>
+  <form action="/add-student" method="POST">
+    <label for="name">Name</label>
+    <input id="name" name="name" required>
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email" required>
+    <label for="rollno">Roll number</label>
+    <input id="rollno" name="rollno" type="number" min="1" required>
+    <button type="submit">Save student</button>
+  </form>
+</body>
+</html>

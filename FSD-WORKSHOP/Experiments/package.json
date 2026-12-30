@@ -1,0 +1,24 @@
+{
+  "name": "fsd-workshop-experiments",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FSD Workshop-I (25VA351) experiments 1 to 8",
+  "type": "commonjs",
+  "scripts": {
+    "exp1a": "node Exp01-events/1-custom-emitter.js",
+    "exp1b": "node Exp01-events/2-dom-like-events.js",
+    "exp1c": "node Exp01-events/3-event-loop.js",
+    "exp2": "node Exp02-fs-crud/fs-crud.js",
+    "exp3": "node Exp03-http-server/server.js",
+    "exp4": "node Exp04-graphql/server.js",
+    "exp5": "node Exp05-http-routes/server.js",
+    "exp6": "node Exp06-express-html/server.js",
+    "exp7": "mongosh --quiet --file Exp07-mongodb-setup/setup.js",
+    "exp8": "mongosh --quiet --file Exp08-mongodb-crud/crud.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "express-graphql": "^0.12.0",
+    "graphql": "^15.10.1"
+  }
+}

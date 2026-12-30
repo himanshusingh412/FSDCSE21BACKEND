@@ -1,0 +1,16 @@
+# Render Blueprint. Keep this file at the root of the project's own repository.
+services:
+  - type: web
+    name: student-management-system
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false

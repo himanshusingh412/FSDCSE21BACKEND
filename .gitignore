@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+.DS_Store
+pass.txt
+
+# Reference copy of another student's repository
+backend-fsd-cse24/

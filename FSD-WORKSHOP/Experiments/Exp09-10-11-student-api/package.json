@@ -1,0 +1,15 @@
+{
+  "name": "student-rest-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Experiments 9, 10 and 11: REST API with Express, MongoDB and Docker",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "mongoose": "^9.0.0"
+  }
+}
