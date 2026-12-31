@@ -9,6 +9,8 @@ import MapView from './MapView.jsx';
 import Nearby from './Nearby.jsx';
 import Vault from './Vault.jsx';
 
+const TITLES = { '/': 'Nearby', '/vault': 'My vault', '/new': 'Drop a capsule', '/account': 'Your account' };
+
 const announce = {
   'capsule:new': ({ title, creatorName }) => `${creatorName} dropped “${title}”`,
   'capsule:opened': ({ title, openedBy }) => `${openedBy} opened “${title}”`,
@@ -53,7 +55,10 @@ export default function Home({ session, onSignOut }) {
     return () => clearTimeout(timer);
   }, [notice]);
 
-  useEffect(() => { panel.current?.scrollTo(0, 0); }, [path]);
+  useEffect(() => {
+    panel.current?.scrollTo(0, 0);
+    document.title = `${TITLES[path] ?? 'Capsule'} | Then & There`;
+  }, [path]);
 
   // Show the first known position once, unless a capsule is already in view
   const centred = useRef(false);
