@@ -14,6 +14,14 @@ try {
     console.error(`Could not start on port ${config.port}: ${err.message}`);
     process.exit(1);
   });
+  // Hosts send SIGTERM before replacing the app; close cleanly so MongoDB is not left with open connections
+  process.once('SIGTERM', () => {
+    server.closeAllConnections();
+    server.close(async () => {
+      await mongoose.disconnect();
+      process.exit(0); // open sockets would keep Node running
+    });
+  });
   server.listen(config.port, () => console.log(`Server running at http://localhost:${config.port}`));
 } catch (err) {
   console.error('Could not start:', err.message);
