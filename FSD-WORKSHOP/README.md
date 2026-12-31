@@ -32,7 +32,7 @@ In each folder run `npm install`, then `npm start`.
 | 2 | Student CRUD API | `A2-student-rest-api` | http://localhost:5004/students |
 | 3 | GraphQL API with `addStudent` | `A3-graphql-api` | http://localhost:4000/graphql |
 | 4 | Notes portal | `A4-notes-portal` | http://localhost:5173 |
-| 5 | Final MERN project, Then & There | [`THEN-AND-THERE`](../THEN-AND-THERE) | https://app-production-93c11668.up.railway.app |
+| 5 | Final MERN project, Then & There | [`Project`](../Project) | https://app-production-93c11668.up.railway.app |
 
 Assignment 4 also needs its React app: in `A4-notes-portal/client`, run `npm install` and `npm run dev`.
 
