@@ -44,6 +44,11 @@ export default function CapsuleDetail({ id, near, revision, now, me, editing, on
 
   const open = () => run(() => api(`/capsules/${id}/open`, { method: 'POST', body: { lat: me.position.lat, lng: me.position.lng } }), onChanged);
   const remove = () => run(() => api(`/capsules/${id}`, { method: 'DELETE' }), () => { onBack(); onChanged(); });
+  const share = () => run(
+    // Closing the share sheet is not an error
+    () => navigator.share({ title: capsule.title, url: window.location.href }).catch((err) => { if (err.name !== 'AbortError') throw err; }),
+    () => {}
+  );
   const copyLink = () => run(() => navigator.clipboard.writeText(window.location.href), () => setCopied(true));
 
   return (
@@ -91,6 +96,7 @@ export default function CapsuleDetail({ id, near, revision, now, me, editing, on
         {!state.inPlace && !state.opened && (
           <a className="btn" href={directionsUrl(capsule, me)} target="_blank" rel="noreferrer">Get directions</a>
         )}
+        {navigator.share && <button className="btn" onClick={share}>Share</button>}
         <button className="btn" onClick={copyLink}>{copied ? 'Link copied' : 'Copy link'}</button>
         {me.simulating && !state.inPlace && <button className="btn" onClick={() => me.moveTo(capsule)}>Move me here</button>}
         {canEdit && <button className="btn" onClick={() => onEdit(true)}>Edit</button>}
