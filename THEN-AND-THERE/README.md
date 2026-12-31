@@ -3,7 +3,7 @@
 A MERN app for leaving messages at real places. You pin a capsule to a spot on the map and choose a date. It opens only for someone who is within 50 metres of that spot, on or after that date.
 
 - **Live URL:** https://app-production-93c11668.up.railway.app
-- **Repository:** https://github.com/himanshusingh412/then-and-there
+- **Repository:** https://github.com/himanshusingh412/FSDCSE21BACKEND/tree/main/THEN-AND-THERE
 
 ![Capsules on the map](docs/map.png)
 ![An opened capsule](docs/opened.png)
