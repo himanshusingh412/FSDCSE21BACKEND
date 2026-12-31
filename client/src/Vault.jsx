@@ -2,7 +2,7 @@ import { useApi } from './api.js';
 import CapsuleList from './CapsuleList.jsx';
 
 const SECTIONS = [
-  ['received', 'Waiting for you', 'Private capsules sent to your email appear here.'],
+  ['received', 'Waiting for you', 'Private capsules appear here after you open their link.'],
   ['opened', 'Opened', 'Capsules you open are kept here so you can read them again.'],
   ['dropped', 'Dropped by you', 'You have not dropped a capsule yet. Click the map to start.'],
 ];

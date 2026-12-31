@@ -20,7 +20,7 @@ export const FILTERS = {
   All: () => true,
   'Ready to open': (capsule, state) => state.ready,
   Sealed: (capsule, state) => !state.due,
-  'Only for you': (capsule) => capsule.isPrivate && !capsule.isMine,
+  Private: (capsule) => capsule.isPrivate,
 };
 
 export function filterCapsules(capsules, { filter, search }, now) {

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 
 const SESSION_KEY = 'then-and-there-session';
-export const SIGNED_OUT_EVENT = 'signed-out';
+export const SESSION_ENDED_EVENT = 'session-ended';
 
-// Kept in localStorage so a shared capsule link opened in a new tab stays logged in
+// Kept in localStorage so every tab, and every later visit, is the same guest
 export const getSession = () => JSON.parse(localStorage.getItem(SESSION_KEY));
 export const saveSession = (session) => localStorage.setItem(SESSION_KEY, JSON.stringify(session));
 export const clearSession = () => localStorage.removeItem(SESSION_KEY);
@@ -25,7 +25,7 @@ export async function api(path, { method = 'GET', body } = {}) {
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    if (res.status === 401 && token) window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
+    if (res.status === 401 && token) window.dispatchEvent(new Event(SESSION_ENDED_EVENT));
     throw new Error(data.message || 'Something went wrong. Try again.');
   }
   return data;

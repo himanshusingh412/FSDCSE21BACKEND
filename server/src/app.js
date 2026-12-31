@@ -41,18 +41,16 @@ export function createApp(config) {
     res.status(connected ? 200 : 503).json({ database: connected ? 'connected' : 'disconnected' });
   });
 
-  const authLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: 20,
-    skipSuccessfulRequests: true,
+  const guestLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    limit: 100, // a whole class can share one address
     // Some hosts, such as Railway, put the visitor's address in their own header
     keyGenerator: (req) => ipKeyGenerator((config.clientIpHeader && req.get(config.clientIpHeader)) || req.ip),
-    message: { message: 'Too many attempts. Try again in 15 minutes.' },
+    message: { message: 'Too many new visitors from this network. Try again in an hour.' },
   });
-  app.post('/api/register', authLimiter, auth.register);
-  app.post('/api/login', authLimiter, auth.login);
-  app.put('/api/account/password', authLimiter, auth.requireAuth, auth.changePassword);
-  app.delete('/api/account', authLimiter, auth.requireAuth, auth.deleteAccount);
+  app.post('/api/guest', guestLimiter, auth.createGuest);
+  app.put('/api/me', auth.requireAuth, auth.rename);
+  app.delete('/api/me', auth.requireAuth, auth.deleteGuest);
   app.use('/api', auth.requireAuth, capsuleRoutes(io));
   app.use('/api', (req, res) => res.status(404).json({ message: 'Route not found' }));
 
@@ -60,7 +58,7 @@ export function createApp(config) {
   // Vite puts a hash in each asset name, so browsers can keep those files for a year
   app.use('/assets', express.static(path.join(CLIENT_DIR, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }));
   app.use(express.static(CLIENT_DIR));
-  app.get(['/vault', '/new', '/account', '/c/:id', '/c/:id/edit'], (req, res) => res.sendFile('index.html', { root: CLIENT_DIR }));
+  app.get(['/vault', '/new', '/you', '/c/:id', '/c/:id/edit'], (req, res) => res.sendFile('index.html', { root: CLIENT_DIR }));
 
   // Any other address goes to the map instead of a bare error page
   app.get('/{*path}', (req, res) => res.redirect('/'));
@@ -72,7 +70,6 @@ export function createApp(config) {
         .join('. ');
       return res.status(400).json({ message });
     }
-    if (err.code === 11000) return res.status(409).json({ message: 'An account with this email already exists' });
     if (err.status === 404) return res.status(404).json({ message: 'File not found' });
     if (err.type === 'entity.parse.failed') return res.status(400).json({ message: 'Invalid JSON body' });
     if (err.type === 'entity.too.large') return res.status(413).json({ message: 'That is too long to send' });

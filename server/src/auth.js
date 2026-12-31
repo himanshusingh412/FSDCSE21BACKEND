@@ -1,63 +1,34 @@
-import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { Capsule, Opening, User } from './models.js';
 
-const HASH_ROUNDS = 10;
-// Compared when the email is unknown, so both failures take the same time
-const UNKNOWN_USER_HASH = bcrypt.hashSync('no such user', HASH_ROUNDS);
-
 const text = (value) => (typeof value === 'string' ? value : '');
 
-// bcrypt ignores everything after 72 bytes
-const isGoodPassword = (value) => text(value).length >= 8 && Buffer.byteLength(value) <= 72;
-const PASSWORD_RULE = 'Use a password of 8 to 72 characters';
-
+// There is no login. Each browser gets its own guest and keeps the token,
+// so losing the token (clearing site data) means losing that guest.
 export function createAuth({ jwtSecret }) {
-  const session = (user) => ({
-    token: jwt.sign({ sub: user.id }, jwtSecret, { expiresIn: '7d' }),
-    user: { id: user.id, name: user.name, email: user.email },
-  });
-
-  async function register(req, res) {
-    const { name, email, password } = req.body ?? {};
-    if (!isGoodPassword(password)) return res.status(400).json({ message: PASSWORD_RULE });
-    const passwordHash = await bcrypt.hash(password, HASH_ROUNDS);
-    const user = await User.create({ name: text(name), email: text(email), passwordHash });
-    res.status(201).json(session(user));
+  async function createGuest(req, res) {
+    const user = await User.create({});
+    const token = jwt.sign({ sub: user.id }, jwtSecret, { expiresIn: '365d' });
+    res.status(201).json({ token, user: { id: user.id, name: user.name } });
   }
 
-  async function login(req, res) {
-    const { email, password } = req.body ?? {};
-    const user = await User.findOne({ email: text(email).trim().toLowerCase() });
-    const matches = await bcrypt.compare(text(password), user?.passwordHash ?? UNKNOWN_USER_HASH);
-    if (!user || !matches) return res.status(401).json({ message: 'Wrong email or password' });
-    res.json(session(user));
-  }
-
-  async function changePassword(req, res) {
-    const { currentPassword, newPassword } = req.body ?? {};
-    if (!(await bcrypt.compare(text(currentPassword), req.user.passwordHash))) {
-      return res.status(403).json({ message: 'Your current password is wrong' });
-    }
-    if (!isGoodPassword(newPassword)) return res.status(400).json({ message: PASSWORD_RULE });
-    req.user.passwordHash = await bcrypt.hash(newPassword, HASH_ROUNDS);
+  async function rename(req, res) {
+    req.user.name = text(req.body?.name);
     await req.user.save();
-    res.json({ message: 'Password changed' });
+    res.json({ id: req.user.id, name: req.user.name });
   }
 
-  // Removes the person, everything they dropped, and their record of opened capsules
-  async function deleteAccount(req, res) {
+  // Removes the guest, everything they dropped, and their record of opened capsules
+  async function deleteGuest(req, res) {
     const { user } = req;
-    if (!(await bcrypt.compare(text(req.body?.password), user.passwordHash))) {
-      return res.status(403).json({ message: 'That password is wrong' });
-    }
     const dropped = await Capsule.find({ creator: user._id }).distinct('_id');
     await Opening.deleteMany({ $or: [{ user: user._id }, { capsule: { $in: dropped } }] });
     await Capsule.deleteMany({ creator: user._id });
+    await Capsule.updateMany({ recipients: user._id }, { $pull: { recipients: user._id } });
     await user.deleteOne();
     // No details, because some of these capsules were private; open maps just reload
     if (dropped.length > 0) req.app.get('io').to('everyone').emit('capsule:removed', {});
-    res.json({ message: 'Account deleted' });
+    res.json({ message: 'Your data has been deleted' });
   }
 
   // Returns the user, or null for a missing, invalid or expired token
@@ -74,9 +45,9 @@ export function createAuth({ jwtSecret }) {
   async function requireAuth(req, res, next) {
     const [scheme, token] = (req.headers.authorization ?? '').split(' ');
     req.user = scheme === 'Bearer' ? await userFromToken(token) : null;
-    if (!req.user) return res.status(401).json({ message: 'Please log in again' });
+    if (!req.user) return res.status(401).json({ message: 'This guest no longer exists' });
     next();
   }
 
-  return { register, login, changePassword, deleteAccount, requireAuth, userFromToken };
+  return { createGuest, rename, deleteGuest, requireAuth, userFromToken };
 }

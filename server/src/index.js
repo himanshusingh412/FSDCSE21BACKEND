@@ -1,13 +1,13 @@
 import mongoose from 'mongoose';
 import { createApp } from './app.js';
 import { loadConfig } from './config.js';
+import { prepareDatabase } from './models.js';
 
 try {
   const config = loadConfig();
   await mongoose.connect(config.mongoUri);
   console.log('MongoDB connected');
-  // The geo queries fail without the 2dsphere index, so wait for indexes
-  await Promise.all(Object.values(mongoose.models).map((model) => model.init()));
+  await prepareDatabase();
 
   const server = createApp(config);
   server.on('error', (err) => {

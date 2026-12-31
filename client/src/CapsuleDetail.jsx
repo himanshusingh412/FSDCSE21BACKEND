@@ -18,7 +18,7 @@ export default function CapsuleDetail({ id, near, revision, now, me, editing, on
 
   const back = <button className="link" onClick={onBack}>Back to nearby capsules</button>;
   if (loadError) {
-    return <>{back}<p role="alert" className="mt-6">{loadError.message}. It may have been deleted, or sent to a different email address.</p></>;
+    return <>{back}<p role="alert" className="mt-6">{loadError.message}. It may have been deleted, or the link may be incomplete.</p></>;
   }
   if (!capsule) return <p className="text-ink-soft">Loading capsule</p>;
 
@@ -63,9 +63,7 @@ export default function CapsuleDetail({ id, near, revision, now, me, editing, on
       />
       <h2 className="mt-5 text-2xl break-words">{capsule.title}</h2>
       <p className="mt-1 text-ink-soft break-words">
-        {capsule.isMine ? 'From you' : `From ${capsule.creatorName}`}, {capsule.isPrivate
-          ? (capsule.isMine ? `for ${capsule.recipientEmail} only` : 'for you only')
-          : 'for anyone who gets there'}
+        {capsule.isMine ? 'From you' : `From ${capsule.creatorName}`}, {capsule.isPrivate ? 'for people with the link' : 'for anyone who gets there'}
       </p>
 
       {capsule.message && (

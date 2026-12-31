@@ -6,9 +6,9 @@ import { Capsule, Opening } from './models.js';
 export const UNLOCK_RADIUS_M = 50;
 const MAX_RESULTS = 200;
 
-// Public capsules, capsules addressed to this user, and their own
+// Public capsules, private ones whose link this user has opened, and their own
 const visibleTo = (user) => ({
-  $or: [{ recipientEmail: null }, { recipientEmail: user.email }, { creator: user._id }],
+  $or: [{ isPrivate: false }, { recipients: user._id }, { creator: user._id }],
 });
 
 // Returns [longitude, latitude], or null if the values are not a real position
@@ -17,9 +17,9 @@ function readPoint({ lat, lng } = {}) {
   return Math.abs(y) <= 90 && Math.abs(x) <= 180 ? [x, y] : null;
 }
 
-// Finds capsules this user may see. With `near`, adds distances and sorts by them.
-async function findCapsules(user, { match = {}, near } = {}) {
-  const query = { $and: [visibleTo(user), match] };
+// Finds capsules this user may see, or any capsule when `hasLink` is set. With `near`, adds distances and sorts by them.
+async function findCapsules(user, { match = {}, near, hasLink = false } = {}) {
+  const query = hasLink ? match : { $and: [visibleTo(user), match] };
   const firstStage = near
     ? [{
         $geoNear: {
@@ -54,12 +54,12 @@ function present(capsule, user) {
     lng,
     createdAt: capsule.createdAt,
     unlockAt: capsule.unlockAt,
-    isPrivate: capsule.recipientEmail !== null,
+    isPrivate: capsule.isPrivate,
     isMine,
     creatorName: capsule.creatorUser[0]?.name ?? 'Someone',
     distance: capsule.distance ?? null,
     openedAt: opening?.openedAt ?? null,
-    ...(isMine && { recipientEmail: capsule.recipientEmail, openCount: capsule.openings.length }),
+    ...(isMine && { openCount: capsule.openings.length }),
     ...((isMine || opening) && { message: capsule.message }),
   };
 }
@@ -69,9 +69,9 @@ export function capsuleRoutes(io) {
   const router = Router();
 
   const audience = (capsule) =>
-    capsule.recipientEmail === null
-      ? io.to('everyone')
-      : io.to([`user:${capsule.creator}`, `email:${capsule.recipientEmail}`]);
+    capsule.isPrivate
+      ? io.to([capsule.creator, ...capsule.recipients].map((id) => `user:${id}`))
+      : io.to('everyone');
 
   router.param('id', (req, res, next, id) => {
     if (!/^[a-f\d]{24}$/i.test(id)) return res.status(404).json({ message: 'Capsule not found' });
@@ -89,7 +89,7 @@ export function capsuleRoutes(io) {
     const openedIds = openings.map((o) => o.capsule);
     const [dropped, received, opened] = await Promise.all([
       findCapsules(user, { match: { creator: user._id } }),
-      findCapsules(user, { match: { recipientEmail: user.email, creator: { $ne: user._id }, _id: { $nin: openedIds } } }),
+      findCapsules(user, { match: { recipients: user._id, creator: { $ne: user._id }, _id: { $nin: openedIds } } }),
       findCapsules(user, { match: { _id: { $in: openedIds } } }),
     ]);
     opened.sort((a, b) => b.openedAt - a.openedAt);
@@ -97,13 +97,18 @@ export function capsuleRoutes(io) {
   });
 
   router.get('/capsules/:id', async (req, res) => {
-    const [capsule] = await findCapsules(req.user, { match: { _id: req.capsuleId }, near: readPoint(req.query) });
+    // Knowing the id means having the link. Remember it, so a private capsule joins this person's map and vault.
+    await Capsule.updateOne(
+      { _id: req.capsuleId, isPrivate: true, creator: { $ne: req.user._id } },
+      { $addToSet: { recipients: req.user._id } }
+    );
+    const [capsule] = await findCapsules(req.user, { match: { _id: req.capsuleId }, near: readPoint(req.query), hasLink: true });
     if (!capsule) return res.status(404).json({ message: 'Capsule not found' });
     res.json(capsule);
   });
 
   router.post('/capsules', async (req, res) => {
-    const { title, message, placeName, unlockAt, recipientEmail } = req.body ?? {};
+    const { title, message, placeName, unlockAt, isPrivate } = req.body ?? {};
     const coordinates = readPoint(req.body);
     if (!coordinates) return res.status(400).json({ message: 'Choose a spot on the map' });
 
@@ -112,7 +117,7 @@ export function capsuleRoutes(io) {
       message,
       placeName,
       unlockAt,
-      recipientEmail: recipientEmail || null,
+      isPrivate: isPrivate === true,
       location: { type: 'Point', coordinates },
       creator: req.user._id,
     });
@@ -153,7 +158,7 @@ export function capsuleRoutes(io) {
     const near = readPoint(req.body);
     if (!near) return res.status(400).json({ message: 'Your location is needed to open this capsule' });
 
-    const [capsule] = await findCapsules(user, { match: { _id: capsuleId }, near });
+    const [capsule] = await findCapsules(user, { match: { _id: capsuleId }, near, hasLink: true });
     if (!capsule) return res.status(404).json({ message: 'Capsule not found' });
     if (capsule.message) return res.json(capsule); // their own, or opened before
 
@@ -174,7 +179,7 @@ export function capsuleRoutes(io) {
     );
     const { creator, title } = await Capsule.findById(capsuleId);
     io.to(`user:${creator}`).emit('capsule:opened', { id: capsuleId, title, openedBy: user.name });
-    const [opened] = await findCapsules(user, { match: { _id: capsuleId }, near });
+    const [opened] = await findCapsules(user, { match: { _id: capsuleId }, near, hasLink: true });
     res.json(opened);
   });
 
@@ -183,7 +188,7 @@ export function capsuleRoutes(io) {
     const capsule = await Capsule.exists({ _id: req.capsuleId, creator: req.user._id });
     if (!capsule) return res.status(404).json({ message: 'Capsule not found' });
     const openings = await Opening.find({ capsule: capsule._id }).sort({ openedAt: -1 }).limit(MAX_RESULTS).populate('user', 'name');
-    res.json(openings.map((o) => ({ id: o.id, name: o.user?.name ?? 'Deleted account', openedAt: o.openedAt })));
+    res.json(openings.map((o) => ({ id: o.id, name: o.user?.name ?? 'Someone', openedAt: o.openedAt })));
   });
 
   router.delete('/capsules/:id', async (req, res) => {

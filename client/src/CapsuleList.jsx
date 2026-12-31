@@ -14,7 +14,7 @@ export default function CapsuleList({ capsules, now, onSelect }) {
                 <span className="block truncate font-semibold">{capsule.title}</span>
                 <span className="block truncate text-sm text-ink-soft">
                   {capsule.isMine ? 'From you' : `From ${capsule.creatorName}`}
-                  {capsule.isPrivate && (capsule.isMine ? `, to ${capsule.recipientEmail}` : ', only for you')}
+                  {capsule.isPrivate && ', private'}
                 </span>
               </span>
               <span className="shrink-0 text-right text-sm">

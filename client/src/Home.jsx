@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
-import Account from './Account.jsx';
 import { useApi } from './api.js';
 import CapsuleDetail from './CapsuleDetail.jsx';
 import Compose from './Compose.jsx';
@@ -8,15 +7,16 @@ import { DEFAULT_SPOT, useMyLocation, useNow, usePath } from './hooks.js';
 import MapView from './MapView.jsx';
 import Nearby from './Nearby.jsx';
 import Vault from './Vault.jsx';
+import You from './You.jsx';
 
-const TITLES = { '/': 'Nearby', '/vault': 'My vault', '/new': 'Drop a capsule', '/account': 'Your account' };
+const TITLES = { '/': 'Nearby', '/vault': 'My vault', '/new': 'Drop a capsule', '/you': 'You' };
 
 const announce = {
   'capsule:new': ({ title, creatorName }) => `${creatorName} dropped “${title}”`,
   'capsule:opened': ({ title, openedBy }) => `${openedBy} opened “${title}”`,
 };
 
-export default function Home({ session, onSignOut }) {
+export default function Home({ session, onRename, onEnd }) {
   const [path, go] = usePath();
   const now = useNow();
   const me = useMyLocation();
@@ -47,7 +47,7 @@ export default function Home({ session, onSignOut }) {
       if (announce[event] && data.creatorId !== session.user.id) setNotice(announce[event](data));
     });
     return () => socket.close();
-  }, [session, refresh]);
+  }, [session.token, session.user.id, refresh]);
 
   useEffect(() => {
     if (!notice) return undefined;
@@ -100,8 +100,7 @@ export default function Home({ session, onSignOut }) {
           <div className="flex items-baseline justify-between gap-4">
             <h1 className="text-xl">Then &amp; There</h1>
             <p className="min-w-0 truncate text-ink-soft">
-              <a href="/account" className="link text-ink" onClick={(e) => { e.preventDefault(); leaveCompose('/account'); }}>{session.user.name}</a>
-              <button className="link ml-4 text-ink" onClick={onSignOut}>Sign out</button>
+              <a href="/you" className="link text-ink" onClick={(e) => { e.preventDefault(); leaveCompose('/you'); }}>{session.user.name}</a>
             </p>
           </div>
           <nav className="mt-4 flex gap-6 border-b border-crease" aria-label="Main">
@@ -113,7 +112,9 @@ export default function Home({ session, onSignOut }) {
 
         <main ref={panel} className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
           {composing && (
-            <Compose spot={{ lat: spot.lat, lng: spot.lng }} onCancel={() => leaveCompose('/')} onSaved={({ id }) => leaveCompose(`/c/${id}`)} />
+            <Compose
+              spot={{ lat: spot.lat, lng: spot.lng }} user={session.user} onRename={onRename}
+              onCancel={() => leaveCompose('/')} onSaved={({ id }) => leaveCompose(`/c/${id}`)} />
           )}
           {openId && (
             <CapsuleDetail
@@ -123,7 +124,7 @@ export default function Home({ session, onSignOut }) {
             />
           )}
           {path === '/vault' && <Vault revision={revision} now={now} onSelect={select} />}
-          {path === '/account' && <Account user={session.user} onDeleted={onSignOut} />}
+          {path === '/you' && <You user={session.user} onRename={onRename} onEnd={() => { go('/'); onEnd(); }} />}
           {path === '/' && (
             <Nearby capsules={capsules} error={error} now={now} onSelect={select} />
           )}

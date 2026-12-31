@@ -10,7 +10,7 @@ function toInputValue(date) {
 }
 
 // Drops a new capsule at `spot`, or edits `capsule` when one is given
-export default function Compose({ spot, capsule, onCancel, onSaved }) {
+export default function Compose({ spot, user, onRename, capsule, onCancel, onSaved }) {
   const [unlockAt, setUnlockAt] = useState(() => toInputValue(capsule ? new Date(capsule.unlockAt) : new Date(Date.now() + 24 * HOUR)));
   const [isPrivate, setIsPrivate] = useState(false);
   const [error, setError] = useState('');
@@ -18,11 +18,12 @@ export default function Compose({ spot, capsule, onCancel, onSaved }) {
 
   async function submit(event) {
     event.preventDefault();
-    const form = Object.fromEntries(new FormData(event.currentTarget));
+    const { creatorName, ...form } = Object.fromEntries(new FormData(event.currentTarget));
     setBusy(true);
     setError('');
     try {
-      const body = { ...form, unlockAt: new Date(unlockAt).toISOString(), ...spot };
+      if (!capsule && creatorName !== user.name) onRename(await api('/me', { method: 'PUT', body: { name: creatorName } }));
+      const body = { ...form, isPrivate, unlockAt: new Date(unlockAt).toISOString(), ...spot };
       onSaved(await (capsule
         ? api(`/capsules/${capsule.id}`, { method: 'PUT', body })
         : api('/capsules', { method: 'POST', body })));
@@ -46,6 +47,11 @@ export default function Compose({ spot, capsule, onCancel, onSaved }) {
       <label className="block font-semibold">Message
         <textarea className="field min-h-32 font-normal" name="message" defaultValue={capsule?.message} maxLength={2000} required placeholder="Stays sealed until it is opened" />
       </label>
+      {!capsule && (
+        <label className="block font-semibold">Your name
+          <input className="field font-normal" name="creatorName" defaultValue={user.name} maxLength={60} autoComplete="name" required />
+        </label>
+      )}
       <label className="block font-semibold">Name of the place <span className="font-normal text-ink-soft">(optional)</span>
         <input className="field font-normal" name="placeName" defaultValue={capsule?.placeName} maxLength={40} placeholder="Library steps" />
       </label>
@@ -63,18 +69,13 @@ export default function Compose({ spot, capsule, onCancel, onSaved }) {
 
       {!capsule && <fieldset>
         <legend className="font-semibold">Who can open it</legend>
-        {[[false, 'Anyone who gets there'], [true, 'One person']].map(([value, label]) => (
+        {[[false, 'Anyone who gets there'], [true, 'Only people with the link']].map(([value, label]) => (
           <label key={label} className="mt-1 flex cursor-pointer items-center gap-2">
             <input type="radio" className="size-4 accent-post" checked={isPrivate === value} onChange={() => setIsPrivate(value)} />
             {label}
           </label>
         ))}
-        {isPrivate && (
-          <label className="mt-3 block font-semibold">Their email
-            <input className="field font-normal" name="recipientEmail" type="email" required />
-            <span className="mt-1 block font-normal text-ink-soft">They need an account with this email. Nobody else will see the capsule.</span>
-          </label>
-        )}
+        {isPrivate && <p className="mt-2 text-ink-soft">It stays off the public map. Copy its link after dropping it, and send that to them.</p>}
       </fieldset>}
 
       <p role="alert" className="font-semibold text-post empty:hidden">{error}</p>

@@ -3,7 +3,7 @@ import { after, before, beforeEach, test } from 'node:test';
 import mongoose from 'mongoose';
 import { io as connect } from 'socket.io-client';
 import { createApp } from '../src/app.js';
-import { Capsule, Opening, User } from '../src/models.js';
+import { Capsule, Opening, prepareDatabase, User } from '../src/models.js';
 
 const MONGO_URI = process.env.TEST_MONGO_URI || 'mongodb://127.0.0.1:27017/then_and_there_test';
 const SPOT = { lat: 28.6129, lng: 77.2295 };
@@ -28,19 +28,22 @@ async function api(path, { method = 'GET', body, as } = {}) {
   return { status: res.status, data: await res.json() };
 }
 
-const register = async (name) =>
-  (await api('/register', { method: 'POST', body: { name, email: `${name}@example.com`, password: 'test-password' } })).data;
+const join = async (name) => {
+  const { token, user } = (await api('/guest', { method: 'POST' })).data;
+  await api('/me', { method: 'PUT', as: { token }, body: { name } });
+  return { token, user };
+};
 const drop = (as, changes) => api('/capsules', { method: 'POST', as, body: { ...sample, ...changes } });
 const open = (as, id, at = SPOT) => api(`/capsules/${id}/open`, { method: 'POST', as, body: at });
 
 before(async () => {
   await mongoose.connect(MONGO_URI);
-  await Promise.all([User.init(), Capsule.init(), Opening.init()]);
+  await prepareDatabase();
   await Promise.all([User.deleteMany({}), Capsule.deleteMany({}), Opening.deleteMany({})]);
   server = createApp({ jwtSecret: 'test-secret' });
   await new Promise((resolve) => server.listen(0, resolve));
   origin = `http://127.0.0.1:${server.address().port}`;
-  [asha, ravi, meera] = await Promise.all(['asha', 'ravi', 'meera'].map(register));
+  [asha, ravi, meera] = await Promise.all(['asha', 'ravi', 'meera'].map(join));
 });
 
 beforeEach(() => Promise.all([Capsule.deleteMany({}), Opening.deleteMany({})]));
@@ -49,21 +52,6 @@ after(async () => {
   await mongoose.connection.dropDatabase();
   await mongoose.disconnect();
   server.close();
-});
-
-test('registers, logs in and rejects bad credentials', async () => {
-  const login = (body) => api('/login', { method: 'POST', body });
-  assert.equal((await login({ email: 'ASHA@example.com', password: 'test-password' })).status, 200);
-  assert.equal((await login({ email: 'asha@example.com', password: 'wrong-password' })).status, 401);
-  assert.equal((await login({ email: { $ne: null }, password: 'test-password' })).status, 401);
-
-  const signUp = (body) => api('/register', { method: 'POST', body });
-  assert.equal((await signUp({ name: 'A', email: 'asha@example.com', password: 'test-password' })).status, 409);
-  assert.equal((await signUp({ name: 'A', email: 'new@example.com', password: 'short' })).status, 400);
-  assert.equal((await signUp({ name: 'A', email: 'not-an-email', password: 'test-password' })).status, 400);
-
-  assert.equal((await api('/capsules')).status, 401);
-  assert.equal((await api('/capsules', { as: { token: 'made-up' } })).status, 401);
 });
 
 test('keeps the message secret until the capsule is opened', async () => {
@@ -103,17 +91,6 @@ test('opens only after its date, even at the right spot', async () => {
   assert.equal((await open(ravi, id)).status, 200);
 });
 
-test('shows a private capsule only to its sender and recipient', async () => {
-  const { id } = (await drop(asha, { recipientEmail: 'Ravi@Example.com' })).data;
-  assert.equal((await api('/capsules', { as: ravi })).data.length, 1);
-  assert.equal((await api('/capsules', { as: asha })).data.length, 1);
-
-  assert.equal((await api('/capsules', { as: meera })).data.length, 0);
-  assert.equal((await api(`/capsules/${id}`, { as: meera })).status, 404);
-  assert.equal((await open(meera, id)).status, 404);
-  assert.equal((await open(ravi, id)).status, 200);
-});
-
 test('sorts by distance and reports it', async () => {
   await drop(asha, { ...metresNorth(3000), title: 'Far' });
   await drop(asha, { ...metresNorth(100), title: 'Near' });
@@ -125,7 +102,7 @@ test('sorts by distance and reports it', async () => {
 test('rejects capsules with invalid details', async () => {
   const invalid = [
     { lat: 91 }, { lng: null }, { title: ' ' }, { message: '' }, { message: 'x'.repeat(2001) },
-    { unlockAt: 'someday' }, { unlockAt: undefined }, { recipientEmail: 'nobody' },
+    { unlockAt: 'someday' }, { unlockAt: undefined },
   ];
   for (const changes of invalid) {
     assert.equal((await drop(asha, changes)).status, 400, JSON.stringify(changes).slice(0, 60));
@@ -135,7 +112,8 @@ test('rejects capsules with invalid details', async () => {
 
 test('fills the vault with dropped, received and opened capsules', async () => {
   const { id } = (await drop(asha)).data;
-  await drop(asha, { title: 'For Ravi', recipientEmail: 'ravi@example.com' });
+  const secret = (await drop(asha, { title: 'For Ravi', isPrivate: true })).data;
+  await api(`/capsules/${secret.id}`, { as: ravi });
   await open(ravi, id);
   await open(ravi, id); // opening again changes nothing
 
@@ -165,18 +143,20 @@ test('sends live updates only to people who may see the capsule', async () => {
       socket.on('connect', () => resolve({ socket, seen }));
       socket.on('connect_error', reject);
     });
-  await assert.rejects(listen(null), /log in/);
+  await assert.rejects(listen(null), /no longer exists/);
 
   const [a, r, m] = await Promise.all([asha, ravi, meera].map(listen));
   const { id } = (await drop(asha, { title: 'Public' })).data;
-  await drop(asha, { title: 'Private', recipientEmail: 'ravi@example.com' });
+  const secret = (await drop(asha, { title: 'Private', isPrivate: true })).data;
+  await api(`/capsules/${secret.id}`, { as: ravi });
+  await api(`/capsules/${secret.id}`, { method: 'PUT', as: asha, body: { ...sample, title: 'Private' } });
   await open(ravi, id);
 
   // The last event goes to Asha, so everything earlier has been sent by then
-  for (let i = 0; i < 50 && a.seen.length < 3; i++) await new Promise((resolve) => setTimeout(resolve, 20));
+  for (let i = 0; i < 50 && a.seen.length < 4; i++) await new Promise((resolve) => setTimeout(resolve, 20));
   await new Promise((resolve) => setTimeout(resolve, 50));
-  assert.deepEqual(a.seen, ['capsule:new Public', 'capsule:new Private', 'capsule:opened Public']);
-  assert.deepEqual(r.seen, ['capsule:new Public', 'capsule:new Private']);
+  assert.deepEqual(a.seen, ['capsule:new Public', 'capsule:new Private', 'capsule:changed undefined', 'capsule:opened Public']);
+  assert.deepEqual(r.seen, ['capsule:new Public', 'capsule:changed undefined']);
   assert.deepEqual(m.seen, ['capsule:new Public']);
   for (const { socket } of [a, r, m]) socket.close();
 });
@@ -201,38 +181,6 @@ test('shows only the creator who opened a capsule', async () => {
   assert.equal((await api(`/capsules/${id}/openings`, { as: ravi })).status, 404);
 });
 
-test('changes a password only when the current one is right', async () => {
-  const person = await register('kabir');
-  const change = (currentPassword, newPassword) =>
-    api('/account/password', { method: 'PUT', as: person, body: { currentPassword, newPassword } });
-  assert.equal((await change('wrong-password', 'another-password')).status, 403);
-  assert.equal((await change('test-password', 'short')).status, 400);
-  assert.equal((await change('test-password', 'another-password')).status, 200);
-
-  const login = (password) => api('/login', { method: 'POST', body: { email: 'kabir@example.com', password } });
-  assert.equal((await login('test-password')).status, 401);
-  assert.equal((await login('another-password')).status, 200);
-});
-
-test('deletes an account with everything it dropped', async () => {
-  const person = await register('zoya');
-  await drop(person);
-  const { id } = (await drop(asha)).data;
-  await open(person, id);
-  const remove = (password) => api('/account', { method: 'DELETE', as: person, body: { password } });
-  const watcher = connect(origin, { auth: { token: ravi.token } });
-  await new Promise((resolve) => watcher.on('connect', resolve));
-  const update = new Promise((resolve) => watcher.on('capsule:removed', resolve));
-  assert.equal((await remove('wrong-password')).status, 403);
-  assert.equal((await remove('test-password')).status, 200);
-  assert.deepEqual(await update, {});
-  watcher.close();
-
-  assert.equal((await api('/capsules', { as: person })).status, 401);
-  assert.equal(await Capsule.countDocuments(), 1);
-  assert.equal(await Opening.countDocuments(), 0);
-});
-
 test('sends security headers that still allow map tiles', async () => {
   const { headers } = await fetch(`${origin}/api/health`);
   assert.match(headers.get('content-security-policy'), /img-src 'self' data: https:\/\/tile\.openstreetmap\.org/);
@@ -244,4 +192,55 @@ test('sends mistyped addresses to the map, but not API routes', async () => {
   const page = await fetch(`${origin}/valut`, { redirect: 'manual' });
   assert.deepEqual([page.status, page.headers.get('location')], [302, '/']);
   assert.equal((await api('/nothing-here', { as: asha })).status, 404);
+});
+
+test('gives each browser its own guest without a login', async () => {
+  const { status, data } = await api('/guest', { method: 'POST' });
+  assert.deepEqual([status, data.user.name], [201, 'Guest']);
+  const rename = (name) => api('/me', { method: 'PUT', as: data, body: { name } });
+  assert.equal((await rename('Kabir')).data.name, 'Kabir');
+  assert.equal((await rename(' ')).status, 400);
+  assert.equal((await rename({ $ne: null })).status, 400);
+  assert.equal((await api('/capsules')).status, 401);
+  assert.equal((await api('/capsules', { as: { token: 'made-up' } })).status, 401);
+});
+
+test('keeps a private capsule off the map until its link is opened', async () => {
+  const { id } = (await drop(asha, { isPrivate: true })).data;
+  const count = async (as) => (await api('/capsules', { as })).data.length;
+  assert.deepEqual([await count(asha), await count(ravi), await count(meera)], [1, 0, 0]);
+
+  const viaLink = await api(`/capsules/${id}`, { as: ravi });
+  assert.equal(viaLink.status, 200);
+  assert.equal(viaLink.data.message, undefined);
+  assert.deepEqual([await count(asha), await count(ravi), await count(meera)], [1, 1, 0]);
+  assert.equal((await open(ravi, id, metresNorth(55))).status, 403);
+  assert.equal((await open(ravi, id)).status, 200);
+});
+
+test('deletes a guest with everything they dropped', async () => {
+  const person = await join('zoya');
+  await drop(person);
+  const { id } = (await drop(asha)).data;
+  await open(person, id);
+  const watcher = connect(origin, { auth: { token: ravi.token } });
+  await new Promise((resolve) => watcher.on('connect', resolve));
+  const update = new Promise((resolve) => watcher.on('capsule:removed', resolve));
+  assert.equal((await api('/me', { method: 'DELETE', as: person })).status, 200);
+  assert.deepEqual(await update, {});
+  watcher.close();
+
+  assert.equal((await api('/capsules', { as: person })).status, 401);
+  assert.equal(await Capsule.countDocuments(), 1);
+  assert.equal(await Opening.countDocuments(), 0);
+});
+
+test('upgrades data saved when the app had accounts', async () => {
+  await User.collection.updateMany({}, [{ $set: { email: { $toString: '$_id' } } }]);
+  await User.collection.createIndex({ email: 1 }, { unique: true });
+  const old = { title: 'Old', location: { type: 'Point', coordinates: [SPOT.lng, SPOT.lat] }, unlockAt: new Date(), creator: new mongoose.Types.ObjectId() };
+  await Capsule.collection.insertMany([{ ...old, recipientEmail: null }, { ...old, title: 'Old private', recipientEmail: 'x@example.com' }]);
+  await prepareDatabase();
+  assert.deepEqual((await api('/capsules', { as: ravi })).data.map((c) => c.title), ['Old']);
+  assert.equal((await api('/guest', { method: 'POST' })).status, 201);
 });

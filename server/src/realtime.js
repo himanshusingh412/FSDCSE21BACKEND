@@ -7,8 +7,8 @@ export function createRealtime({ userFromToken }) {
 
   io.use(async (socket, next) => {
     const user = await userFromToken(socket.handshake.auth.token).catch(() => null);
-    if (!user) return next(new Error('Please log in again'));
-    socket.join(['everyone', `user:${user.id}`, `email:${user.email}`]);
+    if (!user) return next(new Error('This guest no longer exists'));
+    socket.join(['everyone', `user:${user.id}`]);
     next();
   });
 
