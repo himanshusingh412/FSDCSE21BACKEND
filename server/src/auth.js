@@ -55,6 +55,8 @@ export function createAuth({ jwtSecret }) {
     await Opening.deleteMany({ $or: [{ user: user._id }, { capsule: { $in: dropped } }] });
     await Capsule.deleteMany({ creator: user._id });
     await user.deleteOne();
+    // No details, because some of these capsules were private; open maps just reload
+    if (dropped.length > 0) req.app.get('io').to('everyone').emit('capsule:removed', {});
     res.json({ message: 'Account deleted' });
   }
 

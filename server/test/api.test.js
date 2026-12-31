@@ -220,8 +220,13 @@ test('deletes an account with everything it dropped', async () => {
   const { id } = (await drop(asha)).data;
   await open(person, id);
   const remove = (password) => api('/account', { method: 'DELETE', as: person, body: { password } });
+  const watcher = connect(origin, { auth: { token: ravi.token } });
+  await new Promise((resolve) => watcher.on('connect', resolve));
+  const update = new Promise((resolve) => watcher.on('capsule:removed', resolve));
   assert.equal((await remove('wrong-password')).status, 403);
   assert.equal((await remove('test-password')).status, 200);
+  assert.deepEqual(await update, {});
+  watcher.close();
 
   assert.equal((await api('/capsules', { as: person })).status, 401);
   assert.equal(await Capsule.countDocuments(), 1);

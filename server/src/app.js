@@ -30,6 +30,7 @@ export function createApp(config) {
   const auth = createAuth(config);
   const io = createRealtime(auth);
 
+  app.set('io', io);
   if (config.trustProxy) app.set('trust proxy', 1);
   app.use(securityHeaders);
   app.use(compression());
