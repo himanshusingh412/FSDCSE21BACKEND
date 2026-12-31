@@ -31,6 +31,7 @@ export function createApp(config) {
   });
   app.post('/api/register', authLimiter, auth.register);
   app.post('/api/login', authLimiter, auth.login);
+  app.put('/api/account/password', authLimiter, auth.requireAuth, auth.changePassword);
   app.use('/api', auth.requireAuth, capsuleRoutes(io));
   app.use('/api', (req, res) => res.status(404).json({ message: 'Route not found' }));
 

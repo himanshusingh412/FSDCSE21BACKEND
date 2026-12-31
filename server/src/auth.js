@@ -8,6 +8,10 @@ const UNKNOWN_USER_HASH = bcrypt.hashSync('no such user', HASH_ROUNDS);
 
 const text = (value) => (typeof value === 'string' ? value : '');
 
+// bcrypt ignores everything after 72 bytes
+const isGoodPassword = (value) => text(value).length >= 8 && Buffer.byteLength(value) <= 72;
+const PASSWORD_RULE = 'Use a password of 8 to 72 characters';
+
 export function createAuth({ jwtSecret }) {
   const session = (user) => ({
     token: jwt.sign({ sub: user.id }, jwtSecret, { expiresIn: '7d' }),
@@ -16,10 +20,7 @@ export function createAuth({ jwtSecret }) {
 
   async function register(req, res) {
     const { name, email, password } = req.body ?? {};
-    // bcrypt ignores everything after 72 bytes
-    if (text(password).length < 8 || Buffer.byteLength(text(password)) > 72) {
-      return res.status(400).json({ message: 'Use a password of 8 to 72 characters' });
-    }
+    if (!isGoodPassword(password)) return res.status(400).json({ message: PASSWORD_RULE });
     const passwordHash = await bcrypt.hash(password, HASH_ROUNDS);
     const user = await User.create({ name: text(name), email: text(email), passwordHash });
     res.status(201).json(session(user));
@@ -31,6 +32,17 @@ export function createAuth({ jwtSecret }) {
     const matches = await bcrypt.compare(text(password), user?.passwordHash ?? UNKNOWN_USER_HASH);
     if (!user || !matches) return res.status(401).json({ message: 'Wrong email or password' });
     res.json(session(user));
+  }
+
+  async function changePassword(req, res) {
+    const { currentPassword, newPassword } = req.body ?? {};
+    if (!(await bcrypt.compare(text(currentPassword), req.user.passwordHash))) {
+      return res.status(403).json({ message: 'Your current password is wrong' });
+    }
+    if (!isGoodPassword(newPassword)) return res.status(400).json({ message: PASSWORD_RULE });
+    req.user.passwordHash = await bcrypt.hash(newPassword, HASH_ROUNDS);
+    await req.user.save();
+    res.json({ message: 'Password changed' });
   }
 
   // Returns the user, or null for a missing, invalid or expired token
@@ -51,5 +63,5 @@ export function createAuth({ jwtSecret }) {
     next();
   }
 
-  return { register, login, requireAuth, userFromToken };
+  return { register, login, changePassword, requireAuth, userFromToken };
 }

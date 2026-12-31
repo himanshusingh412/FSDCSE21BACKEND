@@ -200,3 +200,16 @@ test('shows only the creator who opened a capsule', async () => {
   assert.deepEqual(data.map((o) => o.name), ['ravi']);
   assert.equal((await api(`/capsules/${id}/openings`, { as: ravi })).status, 404);
 });
+
+test('changes a password only when the current one is right', async () => {
+  const person = await register('kabir');
+  const change = (currentPassword, newPassword) =>
+    api('/account/password', { method: 'PUT', as: person, body: { currentPassword, newPassword } });
+  assert.equal((await change('wrong-password', 'another-password')).status, 403);
+  assert.equal((await change('test-password', 'short')).status, 400);
+  assert.equal((await change('test-password', 'another-password')).status, 200);
+
+  const login = (password) => api('/login', { method: 'POST', body: { email: 'kabir@example.com', password } });
+  assert.equal((await login('test-password')).status, 401);
+  assert.equal((await login('another-password')).status, 200);
+});
