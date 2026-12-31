@@ -95,9 +95,9 @@ export default function CapsuleDetail({ id, near, revision, now, me, editing, on
       </div>
 
       {capsule.isMine && (
-        <p className="mt-4 text-ink-soft">
-          {capsule.openCount === 0 ? 'Nobody has opened it yet.' : `Opened by ${capsule.openCount} ${capsule.openCount === 1 ? 'person' : 'people'}.`}
-        </p>
+        capsule.openCount === 0
+          ? <p className="mt-4 text-ink-soft">Nobody has opened it yet.</p>
+          : <Openings id={id} count={capsule.openCount} />
       )}
       {deleting && (
         <div className="mt-4 border border-post bg-sheet p-4">
@@ -109,6 +109,23 @@ export default function CapsuleDetail({ id, near, revision, now, me, editing, on
         </div>
       )}
     </article>
+  );
+}
+
+function Openings({ id, count }) {
+  const { data } = useApi(`/capsules/${id}/openings`, count);
+  return (
+    <section className="mt-6">
+      <h3 className="text-lg">Opened by {count} {count === 1 ? 'person' : 'people'}</h3>
+      <ul className="mt-1">
+        {data?.map((opening) => (
+          <li key={opening.id} className="flex justify-between gap-4 py-1">
+            <span className="truncate">{opening.name}</span>
+            <span className="shrink-0 text-ink-soft">{formatMoment(opening.openedAt)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
