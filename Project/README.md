@@ -80,6 +80,15 @@ The live site runs here, with the app and MongoDB in one project.
 3. Trial volumes are 500 MB, and MongoDB refuses to build indexes with less than 500 MB free. Add `--setParameter indexBuildMinAvailableDiskSpaceMB=50` to the MongoDB start command and deploy it again.
 4. Run `railway up --service app`, then `railway domain --service app --port 5007`.
 
+To publish an update to the live site, run these from this folder:
+
+```bash
+npm test
+railway up --service app
+```
+
+Then check that `/api/health` on the live URL returns `{"database":"connected"}`.
+
 ## Deploy on Render
 
 1. Put this folder in its own GitHub repository.
