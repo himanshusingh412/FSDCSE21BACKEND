@@ -11,13 +11,13 @@ A MERN app for leaving messages at real places. You pin a capsule to a spot on t
 ## Features
 
 - Two locks on every capsule, both checked on the server: distance with MongoDB's `$geoNear`, and the date with the server's clock
-- Public capsules, or private ones addressed to one email
+- Public capsules, or private ones that only people with the link can find
 - Live map: new, deleted and opened capsules appear without a refresh (Socket.IO)
 - My vault: capsules waiting for you, opened by you and dropped by you
 - A link for each capsule, such as `/c/<id>`, plus walking directions to it
 - Search and filters for nearby capsules
 - Edit a capsule until someone opens it, and see who has opened it
-- Change your password, or delete your account and everything you dropped
+- No login: each browser is its own guest, and can change its name or delete its data
 - Simulate location, to demo the app without walking anywhere
 
 ## How to read a postmark
@@ -38,11 +38,11 @@ You need Node.js 22.12 or later and MongoDB.
 npm run install:all
 cp server/.env.example server/.env   # then set JWT_SECRET
 npm run build
-npm run seed                          # optional demo accounts and capsules
+npm run seed                          # optional demo capsules
 npm start
 ```
 
-Open http://localhost:5007. The demo logins are listed in `server/src/seed.js`.
+Open http://localhost:5007.
 
 While changing the frontend, run `npm run dev --prefix server` and `npm run dev --prefix client` in two terminals and open http://localhost:5175.
 
@@ -54,13 +54,12 @@ With Docker: `docker compose up --build`, then open http://localhost:5007.
 
 ## API
 
-Every route except the first three needs the header `Authorization: Bearer <token>`.
+Every route except the first two needs the header `Authorization: Bearer <token>`.
 
 | Method | Route | Purpose |
 |---|---|---|
 | GET | `/api/health` | Database status |
-| POST | `/api/register` | Create an account |
-| POST | `/api/login` | Log in |
+| POST | `/api/guest` | Create a guest and get its token |
 | GET | `/api/capsules?lat=&lng=` | Up to 200 capsules you may see, nearest first |
 | POST | `/api/capsules` | Drop a capsule |
 | GET | `/api/capsules/:id` | One capsule. The message is included only if you wrote it or have opened it |
@@ -69,8 +68,8 @@ Every route except the first three needs the header `Authorization: Bearer <toke
 | GET | `/api/capsules/:id/openings` | Who opened your capsule |
 | DELETE | `/api/capsules/:id` | Delete your own capsule |
 | GET | `/api/vault` | Your received, opened and dropped capsules |
-| PUT | `/api/account/password` | Change your password |
-| DELETE | `/api/account` | Delete your account and capsules |
+| PUT | `/api/me` | Change your name |
+| DELETE | `/api/me` | Delete your guest and capsules |
 
 ## Deploy on Railway
 
@@ -92,7 +91,8 @@ Browsers share a location only on HTTPS or `localhost`. Render provides HTTPS.
 ## Known limits
 
 - The browser reports the location, so someone technical can fake it. Simulate location uses the same route.
-- Email addresses are not verified. Someone who signs up with another person's address can see capsules sent to it.
+- Your guest lives in one browser. Clearing its site data loses your vault, and capsules you dropped can no longer be edited or deleted.
+- Anyone who gets a private capsule's link can find it, though both locks still apply.
 - Messages are stored as plain text in the database.
 
 ## Credit
