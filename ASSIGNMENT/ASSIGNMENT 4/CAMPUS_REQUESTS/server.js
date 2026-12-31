@@ -113,6 +113,10 @@ app.delete("/api/requests/:id", (req, res) => {
   res.json({ message: "Request deleted successfully" });
 });
 
-app.listen(PORT, () => {
+app.listen(PORT, (err) => {
+  if (err) {
+    console.error(`Could not start on port ${PORT}: ${err.message}`);
+    process.exit(1);
+  }
   console.log(`Server running on http://localhost:${PORT}`);
 });

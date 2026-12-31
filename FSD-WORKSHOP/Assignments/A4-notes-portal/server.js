@@ -3,7 +3,7 @@ const express = require('express');
 const fs = require('fs/promises');
 const path = require('path');
 
-const PORT = process.env.PORT || 5001;
+const PORT = process.env.PORT || 5006;
 const FILES_DIR = path.join(__dirname, 'files');
 const app = express();
 
@@ -20,4 +20,10 @@ app.get('/files/:file', (req, res) => {
   });
 });
 
-app.listen(PORT, () => console.log(`Notes server running at http://localhost:${PORT}`));
+app.listen(PORT, (err) => {
+  if (err) {
+    console.error(`Could not start on port ${PORT}: ${err.message}`);
+    process.exit(1);
+  }
+  console.log(`Notes server running at http://localhost:${PORT}`);
+});
