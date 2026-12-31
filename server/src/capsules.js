@@ -126,6 +126,21 @@ export function capsuleRoutes(io) {
     res.status(201).json(created);
   });
 
+  // Editing stops once someone has opened it, so nobody reads a changed message
+  router.put('/capsules/:id', async (req, res) => {
+    const capsule = await Capsule.findOne({ _id: req.capsuleId, creator: req.user._id });
+    if (!capsule) return res.status(404).json({ message: 'Capsule not found' });
+    if (await Opening.exists({ capsule: capsule._id })) {
+      return res.status(409).json({ message: 'Someone has opened this capsule, so it can no longer be changed' });
+    }
+    const { title, message, placeName, unlockAt } = req.body ?? {};
+    capsule.set({ title, message, placeName, unlockAt });
+    await capsule.save();
+    audience(capsule).emit('capsule:changed', { id: capsule.id });
+    const [changed] = await findCapsules(req.user, { match: { _id: capsule._id } });
+    res.json(changed);
+  });
+
   const openLimiter = rateLimit({
     windowMs: 60 * 1000,
     limit: 30,

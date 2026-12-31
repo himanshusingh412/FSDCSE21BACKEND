@@ -180,3 +180,15 @@ test('sends live updates only to people who may see the capsule', async () => {
   assert.deepEqual(m.seen, ['capsule:new Public']);
   for (const { socket } of [a, r, m]) socket.close();
 });
+
+test('lets the creator edit a capsule until someone opens it', async () => {
+  const { id } = (await drop(asha)).data;
+  const edit = (as, changes) => api(`/capsules/${id}`, { method: 'PUT', as, body: { ...sample, ...changes } });
+  assert.equal((await edit(ravi, { title: 'Mine now' })).status, 404);
+  assert.equal((await edit(asha, { title: '' })).status, 400);
+  const changed = await edit(asha, { title: 'New title', message: 'new text' });
+  assert.deepEqual([changed.status, changed.data.title, changed.data.message], [200, 'New title', 'new text']);
+
+  await open(ravi, id);
+  assert.equal((await edit(asha, { title: 'Too late' })).status, 409);
+});
