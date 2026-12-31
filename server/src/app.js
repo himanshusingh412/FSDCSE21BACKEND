@@ -62,6 +62,9 @@ export function createApp(config) {
   app.use(express.static(CLIENT_DIR));
   app.get(['/vault', '/new', '/account', '/c/:id', '/c/:id/edit'], (req, res) => res.sendFile('index.html', { root: CLIENT_DIR }));
 
+  // Any other address goes to the map instead of a bare error page
+  app.get('/{*path}', (req, res) => res.redirect('/'));
+
   app.use((err, req, res, next) => {
     if (err.name === 'ValidationError') {
       const message = Object.values(err.errors)

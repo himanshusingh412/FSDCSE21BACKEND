@@ -239,3 +239,9 @@ test('sends security headers that still allow map tiles', async () => {
   assert.equal(headers.get('x-content-type-options'), 'nosniff');
   assert.equal(headers.get('x-powered-by'), null);
 });
+
+test('sends mistyped addresses to the map, but not API routes', async () => {
+  const page = await fetch(`${origin}/valut`, { redirect: 'manual' });
+  assert.deepEqual([page.status, page.headers.get('location')], [302, '/']);
+  assert.equal((await api('/nothing-here', { as: asha })).status, 404);
+});
