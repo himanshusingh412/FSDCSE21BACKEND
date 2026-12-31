@@ -192,3 +192,11 @@ test('lets the creator edit a capsule until someone opens it', async () => {
   await open(ravi, id);
   assert.equal((await edit(asha, { title: 'Too late' })).status, 409);
 });
+
+test('shows only the creator who opened a capsule', async () => {
+  const { id } = (await drop(asha)).data;
+  await open(ravi, id);
+  const { data } = await api(`/capsules/${id}/openings`, { as: asha });
+  assert.deepEqual(data.map((o) => o.name), ['ravi']);
+  assert.equal((await api(`/capsules/${id}/openings`, { as: ravi })).status, 404);
+});

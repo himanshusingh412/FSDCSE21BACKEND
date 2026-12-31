@@ -178,6 +178,14 @@ export function capsuleRoutes(io) {
     res.json(opened);
   });
 
+  // Only the creator can see who has opened a capsule
+  router.get('/capsules/:id/openings', async (req, res) => {
+    const capsule = await Capsule.exists({ _id: req.capsuleId, creator: req.user._id });
+    if (!capsule) return res.status(404).json({ message: 'Capsule not found' });
+    const openings = await Opening.find({ capsule: capsule._id }).sort({ openedAt: -1 }).limit(MAX_RESULTS).populate('user', 'name');
+    res.json(openings.map((o) => ({ id: o.id, name: o.user?.name ?? 'Deleted account', openedAt: o.openedAt })));
+  });
+
   router.delete('/capsules/:id', async (req, res) => {
     const capsule = await Capsule.findOneAndDelete({ _id: req.capsuleId, creator: req.user._id });
     if (!capsule) return res.status(404).json({ message: 'Capsule not found' });
