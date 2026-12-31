@@ -227,3 +227,10 @@ test('deletes an account with everything it dropped', async () => {
   assert.equal(await Capsule.countDocuments(), 1);
   assert.equal(await Opening.countDocuments(), 0);
 });
+
+test('sends security headers that still allow map tiles', async () => {
+  const { headers } = await fetch(`${origin}/api/health`);
+  assert.match(headers.get('content-security-policy'), /img-src 'self' data: https:\/\/tile\.openstreetmap\.org/);
+  assert.equal(headers.get('x-content-type-options'), 'nosniff');
+  assert.equal(headers.get('x-powered-by'), null);
+});

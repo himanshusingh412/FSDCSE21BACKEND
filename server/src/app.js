@@ -2,12 +2,26 @@ import { createServer } from 'node:http';
 import path from 'node:path';
 import express from 'express';
 import { rateLimit } from 'express-rate-limit';
+import helmet from 'helmet';
 import mongoose from 'mongoose';
 import { createAuth } from './auth.js';
 import { capsuleRoutes } from './capsules.js';
 import { createRealtime } from './realtime.js';
 
 const CLIENT_DIR = path.join(import.meta.dirname, '../../client/dist');
+
+// The page may load only its own files, plus OpenStreetMap tiles
+const securityHeaders = helmet({
+  contentSecurityPolicy: {
+    directives: {
+      imgSrc: ["'self'", 'data:', 'https://tile.openstreetmap.org'],
+      // Lets the app also work on http://localhost
+      upgradeInsecureRequests: null,
+    },
+  },
+  // OpenStreetMap asks apps to identify themselves with a referrer
+  referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+});
 
 // Returns an HTTP server that handles the API, live updates and the built client
 export function createApp(config) {
@@ -16,6 +30,7 @@ export function createApp(config) {
   const io = createRealtime(auth);
 
   if (config.trustProxy) app.set('trust proxy', 1);
+  app.use(securityHeaders);
   app.use(express.json());
 
   app.get('/api/health', (req, res) => {
