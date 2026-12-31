@@ -88,6 +88,9 @@ export default function CapsuleDetail({ id, near, revision, now, me, editing, on
       <p role="alert" className="mt-3 font-semibold text-post empty:hidden">{error}</p>
 
       <div className="mt-5 flex flex-wrap gap-3">
+        {!state.inPlace && !state.opened && (
+          <a className="btn" href={directionsUrl(capsule, me)} target="_blank" rel="noreferrer">Get directions</a>
+        )}
         <button className="btn" onClick={copyLink}>{copied ? 'Link copied' : 'Copy link'}</button>
         {me.simulating && !state.inPlace && <button className="btn" onClick={() => me.moveTo(capsule)}>Move me here</button>}
         {canEdit && <button className="btn" onClick={() => onEdit(true)}>Edit</button>}
@@ -127,6 +130,12 @@ function Openings({ id, count }) {
       </ul>
     </section>
   );
+}
+
+// Starts from a real GPS position only; a simulated one would give a useless route
+function directionsUrl({ lat, lng }, { position, simulating }) {
+  const from = position && !simulating ? `${position.lat},${position.lng}` : '';
+  return `https://www.openstreetmap.org/directions?engine=fossgis_osrm_foot&route=${encodeURIComponent(`${from};${lat},${lng}`)}`;
 }
 
 function placeText(capsule, state) {
