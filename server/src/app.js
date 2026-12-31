@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
 import path from 'node:path';
+import compression from 'compression';
 import express from 'express';
 import { rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
@@ -31,6 +32,7 @@ export function createApp(config) {
 
   if (config.trustProxy) app.set('trust proxy', 1);
   app.use(securityHeaders);
+  app.use(compression());
   app.use(express.json());
 
   app.get('/api/health', (req, res) => {
@@ -52,6 +54,8 @@ export function createApp(config) {
   app.use('/api', (req, res) => res.status(404).json({ message: 'Route not found' }));
 
   // Express also serves the built React app, including its page addresses
+  // Vite puts a hash in each asset name, so browsers can keep those files for a year
+  app.use('/assets', express.static(path.join(CLIENT_DIR, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }));
   app.use(express.static(CLIENT_DIR));
   app.get(['/vault', '/new', '/c/:id'], (req, res) => res.sendFile('index.html', { root: CLIENT_DIR }));
 
@@ -63,6 +67,7 @@ export function createApp(config) {
       return res.status(400).json({ message });
     }
     if (err.code === 11000) return res.status(409).json({ message: 'An account with this email already exists' });
+    if (err.status === 404) return res.status(404).json({ message: 'File not found' });
     if (err.type === 'entity.parse.failed') return res.status(400).json({ message: 'Invalid JSON body' });
     if (err.type === 'entity.too.large') return res.status(413).json({ message: 'That is too long to send' });
     console.error(err);
