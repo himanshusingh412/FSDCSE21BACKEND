@@ -10,5 +10,6 @@ export function loadConfig(env = process.env) {
     mongoUri: env.MONGO_URI,
     jwtSecret: env.JWT_SECRET,
     trustProxy: env.TRUST_PROXY === '1',
+    clientIpHeader: env.CLIENT_IP_HEADER || null,
   };
 }

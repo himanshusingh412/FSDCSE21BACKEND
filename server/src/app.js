@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import path from 'node:path';
 import compression from 'compression';
 import express from 'express';
-import { rateLimit } from 'express-rate-limit';
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import helmet from 'helmet';
 import mongoose from 'mongoose';
 import { createAuth } from './auth.js';
@@ -44,6 +44,8 @@ export function createApp(config) {
     windowMs: 15 * 60 * 1000,
     limit: 20,
     skipSuccessfulRequests: true,
+    // Some hosts, such as Railway, put the visitor's address in their own header
+    keyGenerator: (req) => ipKeyGenerator((config.clientIpHeader && req.get(config.clientIpHeader)) || req.ip),
     message: { message: 'Too many attempts. Try again in 15 minutes.' },
   });
   app.post('/api/register', authLimiter, auth.register);
