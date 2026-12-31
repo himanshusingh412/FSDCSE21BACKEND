@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { api, useApi } from './api.js';
+import Compose from './Compose.jsx';
 import { formatDistance, formatMoment, lockState, timeUntil, UNLOCK_RADIUS_M } from './capsule.js';
 import Postmark from './Postmark.jsx';
 
-export default function CapsuleDetail({ id, near, revision, now, me, onBack, onChanged, onLocate }) {
+export default function CapsuleDetail({ id, near, revision, now, me, editing, onBack, onEdit, onChanged, onLocate }) {
   const { data: capsule, error: loadError } = useApi(`/capsules/${id}${near}`, revision);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -22,6 +23,11 @@ export default function CapsuleDetail({ id, near, revision, now, me, onBack, onC
   if (!capsule) return <p className="text-ink-soft">Loading capsule</p>;
 
   const state = lockState(capsule, now);
+  const canEdit = capsule.isMine && capsule.openCount === 0;
+
+  if (editing && canEdit) {
+    return <Compose capsule={capsule} onCancel={() => onEdit(false)} onSaved={() => { onChanged(); onEdit(false); }} />;
+  }
 
   async function run(action, done) {
     setBusy(true);
@@ -84,6 +90,7 @@ export default function CapsuleDetail({ id, near, revision, now, me, onBack, onC
       <div className="mt-5 flex flex-wrap gap-3">
         <button className="btn" onClick={copyLink}>{copied ? 'Link copied' : 'Copy link'}</button>
         {me.simulating && !state.inPlace && <button className="btn" onClick={() => me.moveTo(capsule)}>Move me here</button>}
+        {canEdit && <button className="btn" onClick={() => onEdit(true)}>Edit</button>}
         {capsule.isMine && !deleting && <button className="btn" onClick={() => setDeleting(true)}>Delete</button>}
       </div>
 

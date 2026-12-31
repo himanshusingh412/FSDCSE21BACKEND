@@ -30,7 +30,7 @@ export default function Home({ session, onSignOut }) {
   const { data: capsules, error } = useApi(`/capsules${near}`, revision);
 
   const composing = path === '/new';
-  const openId = path.match(/^\/c\/(\w+)$/)?.[1];
+  const [, openId, editing] = path.match(/^\/c\/(\w+)(\/edit)?$/) ?? [];
   const spot = pin ?? position ?? DEFAULT_SPOT;
 
   useEffect(() => {
@@ -103,12 +103,13 @@ export default function Home({ session, onSignOut }) {
 
         <main ref={panel} className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
           {composing && (
-            <Compose spot={spot} onCancel={() => leaveCompose('/')} onCreated={({ id }) => leaveCompose(`/c/${id}`)} />
+            <Compose spot={{ lat: spot.lat, lng: spot.lng }} onCancel={() => leaveCompose('/')} onSaved={({ id }) => leaveCompose(`/c/${id}`)} />
           )}
           {openId && (
             <CapsuleDetail
               key={openId} id={openId} near={near} revision={revision} now={now} me={me}
-              onBack={() => go('/')} onChanged={refresh} onLocate={setFocus}
+              editing={Boolean(editing)}
+              onBack={() => go('/')} onEdit={(on) => go(`/c/${openId}${on ? '/edit' : ''}`)} onChanged={refresh} onLocate={setFocus}
             />
           )}
           {path === '/vault' && <Vault revision={revision} now={now} onSelect={select} />}

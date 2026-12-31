@@ -9,8 +9,9 @@ function toInputValue(date) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 }
 
-export default function Compose({ spot, onCancel, onCreated }) {
-  const [unlockAt, setUnlockAt] = useState(() => toInputValue(new Date(Date.now() + 24 * HOUR)));
+// Drops a new capsule at `spot`, or edits `capsule` when one is given
+export default function Compose({ spot, capsule, onCancel, onSaved }) {
+  const [unlockAt, setUnlockAt] = useState(() => toInputValue(capsule ? new Date(capsule.unlockAt) : new Date(Date.now() + 24 * HOUR)));
   const [isPrivate, setIsPrivate] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -21,8 +22,10 @@ export default function Compose({ spot, onCancel, onCreated }) {
     setBusy(true);
     setError('');
     try {
-      const body = { ...form, unlockAt: new Date(unlockAt).toISOString(), lat: spot.lat, lng: spot.lng };
-      onCreated(await api('/capsules', { method: 'POST', body }));
+      const body = { ...form, unlockAt: new Date(unlockAt).toISOString(), ...spot };
+      onSaved(await (capsule
+        ? api(`/capsules/${capsule.id}`, { method: 'PUT', body })
+        : api('/capsules', { method: 'POST', body })));
     } catch (err) {
       setError(err.message);
       setBusy(false);
@@ -32,17 +35,19 @@ export default function Compose({ spot, onCancel, onCreated }) {
   return (
     <form onSubmit={submit} className="space-y-5">
       <div>
-        <h2 className="text-2xl">Drop a capsule</h2>
-        <p className="mt-1 text-ink-soft">Click the map or drag the red pin to choose the exact spot.</p>
+        <h2 className="text-2xl">{capsule ? 'Edit capsule' : 'Drop a capsule'}</h2>
+        <p className="mt-1 text-ink-soft">
+          {capsule ? 'You can change it until someone opens it. Its place stays the same.' : 'Click the map or drag the red pin to choose the exact spot.'}
+        </p>
       </div>
       <label className="block font-semibold">Title
-        <input className="field font-normal" name="title" maxLength={80} required placeholder="Visible to people before they open it" />
+        <input className="field font-normal" name="title" defaultValue={capsule?.title} maxLength={80} required placeholder="Visible to people before they open it" />
       </label>
       <label className="block font-semibold">Message
-        <textarea className="field min-h-32 font-normal" name="message" maxLength={2000} required placeholder="Stays sealed until it is opened" />
+        <textarea className="field min-h-32 font-normal" name="message" defaultValue={capsule?.message} maxLength={2000} required placeholder="Stays sealed until it is opened" />
       </label>
       <label className="block font-semibold">Name of the place <span className="font-normal text-ink-soft">(optional)</span>
-        <input className="field font-normal" name="placeName" maxLength={40} placeholder="Library steps" />
+        <input className="field font-normal" name="placeName" defaultValue={capsule?.placeName} maxLength={40} placeholder="Library steps" />
       </label>
 
       <div>
@@ -56,7 +61,7 @@ export default function Compose({ spot, onCancel, onCreated }) {
         </div>
       </div>
 
-      <fieldset>
+      {!capsule && <fieldset>
         <legend className="font-semibold">Who can open it</legend>
         {[[false, 'Anyone who gets there'], [true, 'One person']].map(([value, label]) => (
           <label key={label} className="mt-1 flex cursor-pointer items-center gap-2">
@@ -70,11 +75,11 @@ export default function Compose({ spot, onCancel, onCreated }) {
             <span className="mt-1 block font-normal text-ink-soft">They need an account with this email. Nobody else will see the capsule.</span>
           </label>
         )}
-      </fieldset>
+      </fieldset>}
 
       <p role="alert" className="font-semibold text-post empty:hidden">{error}</p>
       <div className="flex gap-3">
-        <button className="btn btn-post flex-1" disabled={busy}>Drop capsule</button>
+        <button className="btn btn-post flex-1" disabled={busy}>{capsule ? 'Save changes' : 'Drop capsule'}</button>
         <button type="button" className="btn" onClick={onCancel}>Cancel</button>
       </div>
     </form>

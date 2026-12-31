@@ -57,7 +57,7 @@ export function createApp(config) {
   // Vite puts a hash in each asset name, so browsers can keep those files for a year
   app.use('/assets', express.static(path.join(CLIENT_DIR, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }));
   app.use(express.static(CLIENT_DIR));
-  app.get(['/vault', '/new', '/c/:id'], (req, res) => res.sendFile('index.html', { root: CLIENT_DIR }));
+  app.get(['/vault', '/new', '/account', '/c/:id', '/c/:id/edit'], (req, res) => res.sendFile('index.html', { root: CLIENT_DIR }));
 
   app.use((err, req, res, next) => {
     if (err.name === 'ValidationError') {
