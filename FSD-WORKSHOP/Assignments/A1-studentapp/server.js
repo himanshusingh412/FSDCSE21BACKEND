@@ -3,7 +3,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const path = require('path');
 
-const PORT = process.env.PORT || 5001;
+const PORT = process.env.PORT || 5003;
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/StudentDB_A1';
 
 const app = express();
@@ -35,7 +35,13 @@ mongoose
   .connect(MONGO_URI)
   .then(() => {
     console.log('MongoDB connected');
-    app.listen(PORT, () => console.log(`Server running at http://localhost:${PORT}`));
+    app.listen(PORT, (err) => {
+      if (err) {
+        console.error(`Could not start on port ${PORT}: ${err.message}`);
+        process.exit(1);
+      }
+      console.log(`Server running at http://localhost:${PORT}`);
+    });
   })
   .catch((err) => {
     console.error('Could not connect to MongoDB:', err.message);

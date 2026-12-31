@@ -28,12 +28,12 @@ In each folder run `npm install`, then `npm start`.
 
 | No. | Assignment | Folder | Address |
 |---|---|---|---|
-| 1 | Student registration form | `A1-studentapp` | http://localhost:5001 |
-| 2 | Student CRUD API | `A2-student-rest-api` | http://localhost:5001/students |
+| 1 | Student registration form | `A1-studentapp` | http://localhost:5003 |
+| 2 | Student CRUD API | `A2-student-rest-api` | http://localhost:5004/students |
 | 3 | GraphQL API with `addStudent` | `A3-graphql-api` | http://localhost:4000/graphql |
 | 4 | Notes portal | `A4-notes-portal` | http://localhost:5173 |
 | 5 | Final MERN project | `../Project/student-management-system` | see its README |
 
 Assignment 4 also needs its React app: in `A4-notes-portal/client`, run `npm install` and `npm run dev`.
 
-The handout uses port 5000, but macOS AirPlay often takes that port, so these use 5001. Only one of them can run on a port at a time; use `PORT=5002 npm start` to change it. The notes portal must stay on 5001.
+The handout uses port 5000, but macOS AirPlay often takes that port, so each app has its own port and they can all run together. Use `PORT=5010 npm start` to change one. The notes portal API must stay on 5006, because its React app looks for it there.

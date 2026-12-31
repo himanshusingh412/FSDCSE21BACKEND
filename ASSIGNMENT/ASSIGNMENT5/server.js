@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { readdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-const PORT = 5001;
+const PORT = 5005;
 const ROOT = import.meta.dirname;
 const FILES_DIR = path.join(ROOT, "files");
 const NOTES_DIR = path.join(FILES_DIR, "notes");

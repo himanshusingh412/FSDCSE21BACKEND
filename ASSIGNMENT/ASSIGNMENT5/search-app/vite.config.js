@@ -7,7 +7,7 @@ export default defineConfig({
   server: {
     // Notes and notes.json are served by the Express server (server.js).
     proxy: {
-      '/files': 'http://localhost:5001',
+      '/files': 'http://localhost:5005',
     },
   },
 })
