@@ -1,0 +1,25 @@
+# Local use only. The secret below is not for a public deployment.
+services:
+  mongo:
+    image: mongo:8
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ ping: 1 }).ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:5007:5007"
+    environment:
+      MONGO_URI: mongodb://mongo:27017/then_and_there
+      JWT_SECRET: local-development-only
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+volumes:
+  mongo-data:
