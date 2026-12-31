@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
+import Account from './Account.jsx';
 import { useApi } from './api.js';
 import CapsuleDetail from './CapsuleDetail.jsx';
 import CapsuleList from './CapsuleList.jsx';
@@ -91,11 +92,12 @@ export default function Home({ session, onSignOut }) {
           <div className="flex items-baseline justify-between gap-4">
             <h1 className="text-xl">Then &amp; There</h1>
             <p className="min-w-0 truncate text-ink-soft">
-              {session.user.name} <button className="link ml-2 text-ink" onClick={onSignOut}>Sign out</button>
+              <a href="/account" className="link text-ink" onClick={(e) => { e.preventDefault(); leaveCompose('/account'); }}>{session.user.name}</a>
+              <button className="link ml-4 text-ink" onClick={onSignOut}>Sign out</button>
             </p>
           </div>
           <nav className="mt-4 flex gap-6 border-b border-crease" aria-label="Main">
-            {tab('/', 'Nearby', path !== '/vault' && !composing)}
+            {tab('/', 'Nearby', path === '/' || Boolean(openId))}
             {tab('/vault', 'My vault', path === '/vault')}
             {tab('/new', 'Drop a capsule', composing)}
           </nav>
@@ -113,7 +115,8 @@ export default function Home({ session, onSignOut }) {
             />
           )}
           {path === '/vault' && <Vault revision={revision} now={now} onSelect={select} />}
-          {!composing && !openId && path !== '/vault' && (
+          {path === '/account' && <Account user={session.user} />}
+          {path === '/' && (
             <Nearby capsules={capsules} error={error} now={now} onSelect={select} />
           )}
         </main>
