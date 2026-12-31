@@ -31,7 +31,7 @@ export function filterCapsules(capsules, { filter, search }, now) {
 }
 
 export function formatDistance(metres) {
-  if (metres < 1000) return `${Math.round(metres)} m`;
+  if (Math.round(metres) < 1000) return `${Math.round(metres)} m`;
   const km = metres / 1000;
   return `${km.toLocaleString(undefined, { maximumFractionDigits: km < 10 ? 1 : 0 })} km`;
 }
