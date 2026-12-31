@@ -3,10 +3,10 @@ import { io } from 'socket.io-client';
 import Account from './Account.jsx';
 import { useApi } from './api.js';
 import CapsuleDetail from './CapsuleDetail.jsx';
-import CapsuleList from './CapsuleList.jsx';
 import Compose from './Compose.jsx';
 import { DEFAULT_SPOT, useMyLocation, useNow, usePath } from './hooks.js';
 import MapView from './MapView.jsx';
+import Nearby from './Nearby.jsx';
 import Vault from './Vault.jsx';
 
 const announce = {
@@ -122,20 +122,6 @@ export default function Home({ session, onSignOut }) {
         </main>
       </div>
     </div>
-  );
-}
-
-function Nearby({ capsules, error, now, onSelect }) {
-  if (error) return <p role="alert" className="font-semibold text-post">{error.message}</p>;
-  if (!capsules) return <p className="text-ink-soft">Loading capsules</p>;
-  if (capsules.length === 0) {
-    return <p>No capsules yet. Click a spot on the map to drop the first one.</p>;
-  }
-  return (
-    <>
-      <p className="mb-3 text-ink-soft">Choose a capsule, or click the map to drop your own.</p>
-      <CapsuleList capsules={capsules} now={now} onSelect={onSelect} />
-    </>
   );
 }
 

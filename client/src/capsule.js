@@ -16,6 +16,20 @@ export function statusText(capsule, state) {
   return capsule.distance === null ? 'Needs your location' : 'Go there to open';
 }
 
+export const FILTERS = {
+  All: () => true,
+  'Ready to open': (capsule, state) => state.ready,
+  Sealed: (capsule, state) => !state.due,
+  'Only for you': (capsule) => capsule.isPrivate && !capsule.isMine,
+};
+
+export function filterCapsules(capsules, { filter, search }, now) {
+  const words = search.trim().toLowerCase();
+  return capsules.filter((capsule) =>
+    FILTERS[filter](capsule, lockState(capsule, now)) &&
+    `${capsule.title} ${capsule.placeName} ${capsule.creatorName}`.toLowerCase().includes(words));
+}
+
 export function formatDistance(metres) {
   if (metres < 1000) return `${Math.round(metres)} m`;
   const km = metres / 1000;
