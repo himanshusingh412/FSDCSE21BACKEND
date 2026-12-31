@@ -2,8 +2,8 @@
 
 A MERN app for leaving messages at real places. You pin a capsule to a spot on the map and choose a date. It opens only for someone who is within 50 metres of that spot, on or after that date.
 
-- **Live URL:** _add after deploying_
-- **Repository:** _add after publishing_
+- **Live URL:** https://app-production-93c11668.up.railway.app
+- **Repository:** https://github.com/himanshusingh412/then-and-there
 
 ![Capsules on the map](docs/map.png)
 ![An opened capsule](docs/opened.png)
@@ -14,7 +14,10 @@ A MERN app for leaving messages at real places. You pin a capsule to a spot on t
 - Public capsules, or private ones addressed to one email
 - Live map: new, deleted and opened capsules appear without a refresh (Socket.IO)
 - My vault: capsules waiting for you, opened by you and dropped by you
-- A link for each capsule, such as `/c/<id>`
+- A link for each capsule, such as `/c/<id>`, plus walking directions to it
+- Search and filters for nearby capsules
+- Edit a capsule until someone opens it, and see who has opened it
+- Change your password, or delete your account and everything you dropped
 - Simulate location, to demo the app without walking anywhere
 
 ## How to read a postmark
@@ -47,7 +50,7 @@ With Docker: `docker compose up --build`, then open http://localhost:5007.
 
 ## Tests
 
-`npm test` needs MongoDB running. It uses its own database, `then_and_there_test`, and deletes it afterwards.
+`npm test` runs the server and client tests. The server tests need MongoDB running. They use their own database, `then_and_there_test`, and delete it afterwards.
 
 ## API
 
@@ -62,8 +65,12 @@ Every route except the first three needs the header `Authorization: Bearer <toke
 | POST | `/api/capsules` | Drop a capsule |
 | GET | `/api/capsules/:id` | One capsule. The message is included only if you wrote it or have opened it |
 | POST | `/api/capsules/:id/open` | Open it by sending your `lat` and `lng` |
+| PUT | `/api/capsules/:id` | Edit your own capsule before anyone opens it |
+| GET | `/api/capsules/:id/openings` | Who opened your capsule |
 | DELETE | `/api/capsules/:id` | Delete your own capsule |
 | GET | `/api/vault` | Your received, opened and dropped capsules |
+| PUT | `/api/account/password` | Change your password |
+| DELETE | `/api/account` | Delete your account and capsules |
 
 ## Deploy on Render
 
