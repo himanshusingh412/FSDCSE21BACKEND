@@ -76,5 +76,7 @@ export function createApp(config) {
 
   const server = createServer(app);
   io.attach(server);
+  // Closing Socket.IO also closes the HTTP server and every open map
+  server.shutDown = () => io.close();
   return server;
 }
