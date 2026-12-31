@@ -20,6 +20,7 @@ export default function Home({ session, onSignOut }) {
   const me = useMyLocation();
   const { position } = me;
   const [revision, setRevision] = useState(0);
+  const [offline, setOffline] = useState(false);
   const [notice, setNotice] = useState('');
   const [pin, setPin] = useState(null);
   const [focus, setFocus] = useState(null);
@@ -36,7 +37,9 @@ export default function Home({ session, onSignOut }) {
 
   useEffect(() => {
     const socket = io({ auth: { token: session.token } });
-    socket.on('connect', refresh); // also catches up after a lost connection
+    socket.on('connect', () => { setOffline(false); refresh(); }); // catches up after a lost connection
+    socket.on('disconnect', () => setOffline(true));
+    socket.on('connect_error', () => setOffline(true));
     socket.onAny((event, data) => {
       refresh();
       if (announce[event] && data.creatorId !== session.user.id) setNotice(announce[event](data));
@@ -83,7 +86,7 @@ export default function Home({ session, onSignOut }) {
         />
         <LocationBar me={me} onCentre={() => setFocus({ ...position })} />
         <p role="status" className="absolute bottom-4 left-4 z-[1000] max-w-[70%] bg-ink px-4 py-2 font-semibold text-white empty:hidden">
-          {notice}
+          {offline ? 'Connection lost. Live updates are paused while we reconnect.' : notice}
         </p>
       </section>
 
