@@ -115,7 +115,7 @@ export default function Home({ session, onSignOut }) {
             />
           )}
           {path === '/vault' && <Vault revision={revision} now={now} onSelect={select} />}
-          {path === '/account' && <Account user={session.user} />}
+          {path === '/account' && <Account user={session.user} onDeleted={onSignOut} />}
           {path === '/' && (
             <Nearby capsules={capsules} error={error} now={now} onSelect={select} />
           )}

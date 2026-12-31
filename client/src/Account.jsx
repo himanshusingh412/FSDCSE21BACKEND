@@ -24,8 +24,9 @@ const Status = ({ status }) => (
   <p role="status" className={`mt-3 font-semibold empty:hidden ${status.failed ? 'text-post' : ''}`}>{status.message}</p>
 );
 
-export default function Account({ user }) {
+export default function Account({ user, onDeleted }) {
   const [change, submitChange] = useForm('/account/password', 'PUT');
+  const [removal, submitRemoval] = useForm('/account', 'DELETE', onDeleted);
 
   return (
     <>
@@ -43,6 +44,16 @@ export default function Account({ user }) {
         </label>
         <button className="btn" disabled={change.busy}>Change password</button>
         <Status status={change} />
+      </form>
+
+      <form onSubmit={submitRemoval} className="mt-10 space-y-4 border-t border-crease pt-6">
+        <h3 className="text-lg">Delete account</h3>
+        <p>This deletes your account and every capsule you dropped, for everyone. It cannot be undone.</p>
+        <label className="block font-semibold">Your password
+          <input className="field font-normal" name="password" type="password" autoComplete="current-password" required />
+        </label>
+        <button className="btn btn-post" disabled={removal.busy}>Delete account and capsules</button>
+        <Status status={removal} />
       </form>
     </>
   );
