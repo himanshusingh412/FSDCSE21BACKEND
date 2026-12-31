@@ -213,3 +213,17 @@ test('changes a password only when the current one is right', async () => {
   assert.equal((await login('test-password')).status, 401);
   assert.equal((await login('another-password')).status, 200);
 });
+
+test('deletes an account with everything it dropped', async () => {
+  const person = await register('zoya');
+  await drop(person);
+  const { id } = (await drop(asha)).data;
+  await open(person, id);
+  const remove = (password) => api('/account', { method: 'DELETE', as: person, body: { password } });
+  assert.equal((await remove('wrong-password')).status, 403);
+  assert.equal((await remove('test-password')).status, 200);
+
+  assert.equal((await api('/capsules', { as: person })).status, 401);
+  assert.equal(await Capsule.countDocuments(), 1);
+  assert.equal(await Opening.countDocuments(), 0);
+});

@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { User } from './models.js';
+import { Capsule, Opening, User } from './models.js';
 
 const HASH_ROUNDS = 10;
 // Compared when the email is unknown, so both failures take the same time
@@ -45,6 +45,19 @@ export function createAuth({ jwtSecret }) {
     res.json({ message: 'Password changed' });
   }
 
+  // Removes the person, everything they dropped, and their record of opened capsules
+  async function deleteAccount(req, res) {
+    const { user } = req;
+    if (!(await bcrypt.compare(text(req.body?.password), user.passwordHash))) {
+      return res.status(403).json({ message: 'That password is wrong' });
+    }
+    const dropped = await Capsule.find({ creator: user._id }).distinct('_id');
+    await Opening.deleteMany({ $or: [{ user: user._id }, { capsule: { $in: dropped } }] });
+    await Capsule.deleteMany({ creator: user._id });
+    await user.deleteOne();
+    res.json({ message: 'Account deleted' });
+  }
+
   // Returns the user, or null for a missing, invalid or expired token
   async function userFromToken(token) {
     let payload;
@@ -63,5 +76,5 @@ export function createAuth({ jwtSecret }) {
     next();
   }
 
-  return { register, login, changePassword, requireAuth, userFromToken };
+  return { register, login, changePassword, deleteAccount, requireAuth, userFromToken };
 }
