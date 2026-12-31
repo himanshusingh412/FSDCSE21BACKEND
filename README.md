@@ -72,6 +72,15 @@ Every route except the first three needs the header `Authorization: Bearer <toke
 | PUT | `/api/account/password` | Change your password |
 | DELETE | `/api/account` | Delete your account and capsules |
 
+## Deploy on Railway
+
+The live site runs here, with the app and MongoDB in one project.
+
+1. `railway init`, then `railway add --database mongo` and `railway add --service app`.
+2. On the `app` service, set `JWT_SECRET`, `PORT=5007`, `CLIENT_IP_HEADER=x-real-ip` and `MONGO_URI=${{MongoDB.MONGO_URL}}/then_and_there?authSource=admin`.
+3. Trial volumes are 500 MB, and MongoDB refuses to build indexes with less than 500 MB free. Add `--setParameter indexBuildMinAvailableDiskSpaceMB=50` to the MongoDB start command and deploy it again.
+4. Run `railway up --service app`, then `railway domain --service app --port 5007`.
+
 ## Deploy on Render
 
 1. Put this folder in its own GitHub repository.
