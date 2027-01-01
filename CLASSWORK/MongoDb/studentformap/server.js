@@ -1,5 +1,6 @@
-const express=require('express');
-const mongoose=require('mongoose');
+import path from 'path';
+import express from 'express';
+import mongoose from 'mongoose';
 const app=express();
 //read html form data
 app.use(express.urlencoded({extended:true}));
@@ -17,9 +18,8 @@ const studentSchema=new mongoose.Schema({
 //create student model
 const Student=mongoose.model("Student", studentSchema);
 //display html form
-const path=require('path');
 app.get('/',(req,res)=>{
-    res.sendFile(path.join(__dirname,'index.html'));
+    res.sendFile(path.join(import.meta.dirname,'public','index.html'));
 });
 //store student data in mongodb
 app.post('/addstudent',async(req,res)=>{
