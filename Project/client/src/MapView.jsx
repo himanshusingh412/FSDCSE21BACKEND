@@ -44,7 +44,8 @@ const CapsuleMarker = memo(function CapsuleMarker({ id, title, lat, lng, inPlace
         center={[lat, lng]} radius={UNLOCK_RADIUS_M} interactive={false}
         pathOptions={{ color: colour, weight: selected ? 3 : 1.5, dashArray: inPlace ? null : '6 5', fillOpacity: selected ? 0.12 : 0.04 }}
       />
-      <Marker position={[lat, lng]} icon={icon} title={title} alt={title} eventHandlers={handlers} zIndexOffset={selected ? 500 : 0} />
+      {/* Leaflet reads the title only when it creates a marker, so a new title needs a new marker */}
+      <Marker key={title} position={[lat, lng]} icon={icon} title={title} alt={title} eventHandlers={handlers} zIndexOffset={selected ? 500 : 0} />
     </>
   );
 });

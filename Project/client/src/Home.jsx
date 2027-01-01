@@ -68,6 +68,13 @@ export default function Home({ session, onRename, onEnd }) {
     if (!openId) setFocus({ ...position });
   }, [position, openId]);
 
+  // The form starts with the pin at your position, which may be off the visible map.
+  // Leaves out position on purpose: moving around should not pull the map back.
+  const unplaced = composing && !pin;
+  useEffect(() => {
+    if (unplaced) setFocus({ ...(position ?? DEFAULT_SPOT) });
+  }, [unplaced]);
+
   const select = useCallback((id) => go(`/c/${id}`), [go]);
   const pickSpot = useCallback((point) => { setPin(point); go('/new'); }, [go]);
   const leaveCompose = (to) => { setPin(null); go(to); };
